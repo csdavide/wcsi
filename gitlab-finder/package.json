@@ -1,0 +1,22 @@
+{
+  "name": "gitlab-finder",
+  "version": "2.0.0",
+  "main": "src/search.js",
+  "author": "Mathieu Delestre",
+  "license": "MIT",
+  "scripts": {
+    "search": "node src/search.js"
+  },
+  "dependencies": {
+    "@gitbeaker/rest": "^42.1.0",
+    "axios": "^1.8.4",
+    "axios-rate-limit": "^1.4.0",
+    "commander": "^13.1.0",
+    "dotenv": "^16.6.1",
+    "p-limit": "^7.3.0",
+    "slugify": "^1.6.9"
+  },
+  "volta": {
+    "node": "22.14.0"
+  }
+}
