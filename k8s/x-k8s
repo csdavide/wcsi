@@ -26,7 +26,7 @@ fi
 CACHE_FILE="$HOME/.kube/ns_cache"
 declare -A CACHE_MAP
 
-# --- Carica i file kubeconfig, escludendo quelli che contengono "csi" ---
+# --- Carica i file kubeconfig ---
 declare -A K8S_CONTEXT_MAP
 K8S_CONTEXT_MAP=()
 while IFS= read -r file; do
