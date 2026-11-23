@@ -1,5 +1,5 @@
 node_modules/
 .vscode/
 .env
-search-results*.json
+search*.json
 package-lock.json

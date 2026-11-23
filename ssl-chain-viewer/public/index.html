@@ -1,0 +1,1874 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visualizzatore Catena di Certificati SSL/TLS</title>
+
+<style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --leaf: #10b981;
+  --leaf-bg: #ecfdf5;
+  --inter: #f59e0b;
+  --inter-bg: #fffbeb;
+  --root: #6366f1;
+  --root-bg: #eef2ff;
+  --line: #94a3b8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+button, .btn-upload {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  transition: all 0.15s;
+  user-select: none;
+}
+
+button:hover, .btn-upload:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+button.primary {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+
+button.primary:hover {
+  background: var(--primary-hover);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+input[type="file"] {
+  display: none;
+}
+
+.host-input, .port-input {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font: inherit;
+  min-width: 0;
+  background: white;
+  color: var(--text);
+}
+
+.host-input { width: 230px; }
+.port-input { width: 82px; }
+
+/* ============================================================
+   STATUS BAR
+   ============================================================ */
+
+.status-bar {
+  padding: 10px 24px;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 0.875rem;
+  border-bottom: 1px solid #dbeafe;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ============================================================
+   LAYOUT PRINCIPALE
+   ============================================================ */
+
+.workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 30%);
+    gap: 20px;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+.details-panel {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+.chain-panel {
+  min-width: 0;
+}
+
+.chain-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+}
+
+
+/* ============================================================
+   RIEPILOGO TLS
+   ============================================================ */
+
+.tls-summary {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 16px;
+
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: white;
+
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.tls-summary div + div {
+  margin-top: 5px;
+}
+
+.tls-summary.error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.tls-summary.ok {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.tls-summary-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tls-summary-placeholder {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  min-height: 65px;
+}
+
+.tls-summary-placeholder span {
+  font-size: 1.7rem;
+}
+
+/* ============================================================
+   DETTAGLI CERTIFICATO
+   ============================================================ */
+
+.cert-details-panel {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.details-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.details-panel-header h2 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.details-panel-header span {
+  font-size: 1.4rem;
+}
+
+.panel-placeholder {
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: var(--muted);
+  padding: 20px;
+}
+
+.panel-placeholder span {
+  font-size: 2rem;
+  margin-bottom: 8px;
+}
+
+.panel-placeholder p {
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.detail-group {
+  margin-bottom: 16px;
+}
+
+.detail-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.detail-group label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.detail-group p {
+  margin: 0;
+  font-size: 0.9rem;
+  word-break: break-word;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  background: #f8fafc;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font-size: 0.82rem !important;
+}
+
+.tag-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag-list li {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-family: monospace;
+}
+
+/* ============================================================
+   CARD CERTIFICATO
+   ============================================================ */
+
+.cert-card {
+  width: 60%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--primary);
+  border-radius: 10px;
+  padding: 16px 20px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  cursor: pointer;
+  transition: transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  z-index: 2;
+}
+
+.cert-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09);
+  border-color: #cbd5e1;
+}
+
+.cert-card.selected {
+  border-color: var(--primary);
+  border-left-color: var(--primary);
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.cert-card.root { border-left-color: var(--root); }
+.cert-card.intermediate { border-left-color: var(--inter); }
+.cert-card.leaf { border-left-color: var(--leaf); }
+
+.cert-card.root.selected { border-left-color: var(--root); }
+.cert-card.intermediate.selected { border-left-color: var(--inter); }
+.cert-card.leaf.selected { border-left-color: var(--leaf); }
+
+.cert-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.cert-card.root .cert-icon-box { background: var(--root-bg); }
+.cert-card.intermediate .cert-icon-box { background: var(--inter-bg); }
+.cert-card.leaf .cert-icon-box { background: var(--leaf-bg); }
+
+.cert-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.cert-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-bottom: 4px;
+  background: #f1f5f9;
+  color: var(--muted);
+}
+
+.cert-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cert-meta {
+  font-size: 0.85rem;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ============================================================
+   COLLEGAMENTI
+   ============================================================ */
+
+.connector-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  position: relative;
+  padding: 0;
+}
+
+.connector-line {
+  width: 2px;
+  height: 18px;
+  background: linear-gradient(to bottom, #94a3b8, #64748b);
+  position: relative;
+}
+
+.connector-line.top::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid #64748b;
+}
+
+.connector-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04);
+  z-index: 1;
+}
+
+.connector-pill .sig-badge {
+  background: #f1f5f9;
+  color: #475569;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid #e2e8f0;
+}
+
+.connector-line.bottom::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid #64748b;
+}
+
+/* ============================================================
+   MODALE INCOLLA PEM
+   ============================================================ */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 1000;
+  backdrop-filter: blur(2px);
+}
+
+.modal-overlay.hidden {
+  display: none;
+}
+
+.modal-content {
+  background: var(--surface);
+  width: 100%;
+  max-width: 500px;
+  height: 100%;
+  padding: 24px;
+  overflow-y: auto;
+  box-shadow: -8px 0 30px rgba(0, 0, 0, 0.15);
+  animation: slideIn 0.2s ease-out;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.close-btn {
+  border: none;
+  background: #f1f5f9;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  justify-content: center;
+  padding: 0;
+  font-size: 1rem;
+}
+
+.pem-textarea {
+  width: 100%;
+  height: 220px;
+  font-family: monospace;
+  font-size: 0.8rem;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 12px;
+  resize: vertical;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+
+@media (max-width: 1000px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 16px;
+  }
+
+  header {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 750px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .details-panel {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .chain-container {
+    padding: 8px 0;
+  }
+
+  .host-input {
+    width: 170px;
+  }
+
+  .cert-details-panel {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  header {
+    padding: 14px;
+  }
+
+  .toolbar {
+    width: 100%;
+  }
+
+  .host-input {
+    flex: 1;
+    width: 100%;
+  }
+
+  .workspace {
+    padding: 0 12px;
+  }
+
+  .detail-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Catena di certificati SSL/TLS</h1>
+
+  <div class="toolbar">
+
+    <input id="remote-host"
+           class="host-input"
+           type="text"
+           placeholder="Hostname (es. www.example.com)"
+           aria-label="Hostname da analizzare">
+
+    <input id="remote-port"
+           class="port-input"
+           type="number"
+           min="1"
+           max="65535"
+           value="443"
+           aria-label="Porta TLS">
+
+    <button class="primary"
+            id="inspect-remote-btn"
+            onclick="analizzaHostRemoto()">
+      🌐 Analizza sito
+    </button>
+
+    <label class="btn-upload" title="Carica file .pem o .crt">
+      📂 PEM/CRT
+      <input type="file"
+             id="file-input"
+             accept=".pem,.crt,.cer,.txt">
+    </label>
+
+    <button onclick="apriInputTesto()">📋 Leggi SSL</button>
+
+    <button onclick="esportaPNG()">📷 PNG</button>
+
+  </div>
+</header>
+
+<div class="status-bar">
+  <span id="source-label"></span>
+  <span>Clicca su un certificato per visualizzare i dettagli a destra</span>
+</div>
+
+<!-- ============================================================
+     WORKSPACE
+     ============================================================ -->
+
+<main class="workspace">
+
+  <!-- COLONNA SINISTRA: CATENA -->
+  <section class="chain-panel">
+    <div id="chain-container" class="chain-container"></div>
+  </section>
+
+  <!-- COLONNA DESTRA: SEZIONE A -->
+  <aside class="details-panel" id="details-panel">
+
+    <!-- RIEPILOGO TLS -->
+    <section id="tls-summary" class="tls-summary" aria-live="polite">
+
+      <div class="tls-summary-title">
+        🌐 Riepilogo connessione TLS
+      </div>
+
+      <div class="tls-summary-placeholder">
+        <span>🔒</span>
+        <p>Il riepilogo TLS apparirà qui dopo l'analisi di un host remoto.</p>
+      </div>
+
+    </section>
+
+    <!-- DETTAGLI CERTIFICATO -->
+    <section class="cert-details-panel">
+
+      <div class="details-panel-header">
+        <h2>Dettagli certificato</h2>
+        <span id="det-icon">🔐</span>
+      </div>
+
+      <div id="details-placeholder" class="panel-placeholder">
+        <span>📜</span>
+        <p>Seleziona un certificato nella catena per visualizzarne i dettagli.</p>
+      </div>
+
+      <div id="cert-details-content" class="hidden">
+
+        <div class="detail-group">
+          <label>Ruolo</label>
+          <p id="det-ruolo"></p>
+        </div>
+
+        <div class="detail-group">
+          <label>Soggetto (Subject)</label>
+          <p id="det-subject" class="mono"></p>
+        </div>
+
+        <div class="detail-group">
+          <label>Emittente (Issuer)</label>
+          <p id="det-issuer" class="mono"></p>
+        </div>
+
+        <div class="detail-row">
+          <div class="detail-group">
+            <label>Valido dal</label>
+            <p id="det-valid-from"></p>
+          </div>
+
+          <div class="detail-group">
+            <label>Scadenza</label>
+            <p id="det-valid-to"></p>
+          </div>
+        </div>
+
+        <div class="detail-group">
+          <label>Subject Alternative Names (SANs)</label>
+          <ul id="det-sans" class="tag-list"></ul>
+        </div>
+
+        <div class="detail-group">
+          <label>Numero di Serie (Hex)</label>
+          <p id="det-serial" class="mono"></p>
+        </div>
+
+        <div class="detail-row">
+          <div class="detail-group">
+            <label>Algoritmo Firma</label>
+            <p id="det-algo"></p>
+          </div>
+
+          <div class="detail-group">
+            <label>Chiave Pubblica</label>
+            <p id="det-pubkey"></p>
+          </div>
+        </div>
+
+        <div class="detail-group">
+          <label>Impronta Digitale (SHA-256)</label>
+          <p id="det-fingerprint" class="mono"></p>
+        </div>
+
+      </div>
+    </section>
+
+  </aside>
+
+</main>
+
+<!-- ============================================================
+     MODALE INCOLLA PEM
+     ============================================================ -->
+
+<div id="paste-modal"
+     class="modal-overlay hidden"
+     onclick="chiudiInputTesto()">
+
+  <div class="modal-content" onclick="event.stopPropagation()">
+
+    <div class="modal-header">
+      <h2>Leggi SSL (Incolla PEM)</h2>
+      <button class="close-btn" onclick="chiudiInputTesto()">✕</button>
+    </div>
+
+    <textarea id="pem-textarea"
+              class="pem-textarea"
+              placeholder="-----BEGIN CERTIFICATE-----
+...
+-----END CERTIFICATE-----"></textarea>
+
+    <button class="primary" onclick="leggiDaTextarea()">
+      Analizza Certificati
+    </button>
+
+  </div>
+</div>
+
+<script>
+'use strict';
+
+let catenaCorrente = [];
+
+// ============================================================
+// UTILITÀ
+// ============================================================
+
+function escapeHtml(value) {
+  const div = document.createElement('div');
+  div.textContent = String(value ?? '');
+  return div.innerHTML;
+}
+
+function normalizeDN(dn) {
+  return String(dn || '')
+    .replace(/\s*=\s*/g, '=')
+    .replace(/\s*,\s*/g, ',')
+    .trim()
+    .toLowerCase();
+}
+
+function toHexColon(bytes) {
+  return Array.from(bytes)
+    .map(b => b.toString(16).padStart(2, '0').toUpperCase())
+    .join(':');
+}
+
+// ============================================================
+// ASN.1
+// ============================================================
+
+function readLen(bytes, offset) {
+  let len = bytes[offset++];
+
+  if (len & 0x80) {
+    const count = len & 0x7f;
+
+    if (count === 0 || count > 4) {
+      throw new Error('Lunghezza ASN.1 non supportata');
+    }
+
+    if (offset + count > bytes.length) {
+      throw new Error('Lunghezza ASN.1 non valida');
+    }
+
+    len = 0;
+
+    for (let i = 0; i < count; i++) {
+      len = len * 256 + bytes[offset++];
+    }
+  }
+
+  return { len, offset };
+}
+
+function parseTLV(bytes, offset = 0) {
+  const tag = bytes[offset++];
+
+  if (tag === undefined) {
+    throw new Error('ASN.1 incompleto');
+  }
+
+  const result = readLen(bytes, offset);
+  const start = result.offset;
+  const end = start + result.len;
+
+  if (end > bytes.length) {
+    throw new Error('ASN.1 oltre i dati disponibili');
+  }
+
+  const children = [];
+
+  if (tag & 0x20) {
+    let pos = start;
+
+    while (pos < end) {
+      const child = parseTLV(bytes, pos);
+      children.push(child);
+      pos = child.end;
+    }
+
+    if (pos !== end) {
+      throw new Error('Struttura ASN.1 non valida');
+    }
+  }
+
+  return {
+    tag,
+    start,
+    end,
+    bytes: bytes.slice(start, end),
+    children
+  };
+}
+
+function decodeOID(bytes) {
+  if (!bytes.length) {
+    throw new Error('OID vuoto');
+  }
+
+  const values = [];
+  let value = 0;
+  let first = true;
+
+  for (const byte of bytes) {
+    value = value * 128 + (byte & 0x7f);
+
+    if (!(byte & 0x80)) {
+      if (first) {
+        const arc0 = Math.min(Math.floor(value / 40), 2);
+        values.push(arc0, value - arc0 * 40);
+        first = false;
+      } else {
+        values.push(value);
+      }
+
+      value = 0;
+    }
+  }
+
+  if (first || value !== 0) {
+    throw new Error('OID non valido');
+  }
+
+  return values.join('.');
+}
+
+function decodeString(tlv) {
+  return new TextDecoder('utf-8', {
+    fatal: false
+  }).decode(tlv.bytes);
+}
+
+const OID_MAP = {
+  '2.5.4.3': 'CN',
+  '2.5.4.6': 'C',
+  '2.5.4.7': 'L',
+  '2.5.4.8': 'ST',
+  '2.5.4.10': 'O',
+  '2.5.4.11': 'OU',
+
+  '1.2.840.113549.1.1.11': 'SHA-256 con RSA',
+  '1.2.840.113549.1.1.12': 'SHA-384 con RSA',
+  '1.2.840.113549.1.1.13': 'SHA-512 con RSA',
+  '1.2.840.113549.1.1.5': 'SHA-1 con RSA',
+
+  '1.2.840.10045.4.3.2': 'ECDSA con SHA-256',
+  '1.2.840.10045.4.3.3': 'ECDSA con SHA-384',
+
+  '1.2.840.113549.1.1.1': 'RSA',
+  '1.2.840.10045.2.1': 'ECDSA',
+  '1.2.840.10040.4.1': 'DSA'
+};
+
+// ============================================================
+// DISTINGUISHED NAME
+// ============================================================
+
+function parseDN(seq) {
+  const parts = [];
+  let cn = '';
+
+  for (const rdn of seq.children) {
+    for (const atv of rdn.children) {
+      const oid = decodeOID(atv.children[0].bytes);
+      const key = OID_MAP[oid] || oid;
+      const val = decodeString(atv.children[1]);
+
+      if (key === 'CN') cn = val;
+
+      parts.push(`${key}=${val}`);
+    }
+  }
+
+  return {
+    dn: parts.join(', '),
+    cn: cn || parts[0] || 'Certificato'
+  };
+}
+
+// ============================================================
+// DATE
+// ============================================================
+
+function parseASN1Date(tlv) {
+  const s = decodeString(tlv);
+
+  const isGeneralized = tlv.tag === 0x18;
+
+  const year = isGeneralized
+    ? s.slice(0, 4)
+    : (parseInt(s.slice(0, 2), 10) >= 50 ? '19' : '20') + s.slice(0, 2);
+
+  const offset = isGeneralized ? 4 : 2;
+
+  return `${s.slice(offset + 2, offset + 4)}/${s.slice(offset, offset + 2)}/${year} ${s.slice(offset + 4, offset + 6)}:${s.slice(offset + 6, offset + 8)} UTC`;
+}
+
+// ============================================================
+// PARSING CERTIFICATO X.509
+// ============================================================
+
+async function parseSinglePEM(pem) {
+  const b64 = pem
+    .replace(/-----BEGIN CERTIFICATE-----|-----END CERTIFICATE-----|\s+/g, '');
+
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) {
+    throw new Error('Base64 del certificato non valido');
+  }
+
+  const raw = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+
+  const fingerprint = await crypto.subtle.digest('SHA-256', raw);
+
+  const root = parseTLV(raw);
+
+  if (root.tag !== 0x30 || root.children.length < 3) {
+    throw new Error('Certificato X.509 non valido');
+  }
+
+  const tbs = root.children[0];
+
+  let idx = 0;
+
+  if (tbs.children[0].tag === 0xa0) {
+    idx++;
+  }
+
+  const serialBytes = tbs.children[idx++].bytes;
+
+  const sigAlgOID = decodeOID(
+    tbs.children[idx++].children[0].bytes
+  );
+
+  const issuerObj = parseDN(tbs.children[idx++]);
+
+  const validity = tbs.children[idx++];
+
+  const subjectObj = parseDN(tbs.children[idx++]);
+
+  const spki = tbs.children[idx++];
+
+  const pubKeyAlgOID = decodeOID(
+    spki.children[0].children[0].bytes
+  );
+
+  const pubKeyAlg = OID_MAP[pubKeyAlgOID] || pubKeyAlgOID;
+
+  const bitLen = spki.children[1].bytes.length * 8;
+
+  const publicKey = pubKeyAlg === 'RSA'
+    ? `RSA (~${bitLen > 3000 ? 4096 : 2048} bit)`
+    : pubKeyAlg;
+
+  const sans = [];
+  let isCA = false;
+  let basicConstraintsPresent = false;
+  const keyUsage = [];
+
+  // Estensioni X.509
+  for (let i = idx; i < tbs.children.length; i++) {
+    if (tbs.children[i].tag !== 0xa3) continue;
+
+    const extensions = tbs.children[i].children[0].children;
+
+    for (const ext of extensions) {
+      const oid = decodeOID(ext.children[0].bytes);
+
+      const octets = ext.children[ext.children.length - 1].bytes;
+
+      const extension = parseTLV(octets);
+
+      // Subject Alternative Name
+      if (oid === '2.5.29.17') {
+        for (const gn of extension.children) {
+          if (gn.tag === 0x82) {
+            sans.push(decodeString(gn));
+          }
+
+          if (gn.tag === 0x87) {
+            const ip = Array.from(gn.bytes);
+
+            if (ip.length === 4) {
+              sans.push(`IP: ${ip.join('.')}`);
+            } else if (ip.length === 16) {
+              const groups = [];
+
+              for (let j = 0; j < 16; j += 2) {
+                groups.push(
+                  ((ip[j] << 8) | ip[j + 1]).toString(16)
+                );
+              }
+
+              sans.push(`IP: ${groups.join(':')}`);
+            }
+          }
+        }
+      }
+
+      // Basic Constraints
+      if (oid === '2.5.29.19') {
+        basicConstraintsPresent = true;
+
+        for (const constraint of extension.children) {
+          if (constraint.tag === 0x01) {
+            isCA = constraint.bytes[0] !== 0;
+          }
+        }
+      }
+
+      // Key Usage
+      if (oid === '2.5.29.15') {
+        const bits = extension.bytes;
+
+        if (bits.length > 1) {
+          const names = [
+            'Digital Signature',
+            'Non Repudiation',
+            'Key Encipherment',
+            'Data Encipherment',
+            'Key Agreement',
+            'Key Cert Sign',
+            'CRL Sign',
+            'Encipher Only',
+            'Decipher Only'
+          ];
+
+          for (let bit = 0; bit < names.length; bit++) {
+            const byteIndex = 1 + Math.floor(bit / 8);
+            const bitIndex = 7 - (bit % 8);
+
+            if (
+              byteIndex < bits.length &&
+              (bits[byteIndex] & (1 << bitIndex))
+            ) {
+              keyUsage.push(names[bit]);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const selfIssued =
+    normalizeDN(subjectObj.dn) === normalizeDN(issuerObj.dn);
+
+  return {
+    cn: subjectObj.cn,
+    subject: subjectObj.dn,
+    issuer: issuerObj.dn,
+
+    validFrom: parseASN1Date(validity.children[0]),
+    validTo: parseASN1Date(validity.children[1]),
+
+    serialNumber: toHexColon(serialBytes),
+
+    signatureAlgorithm: OID_MAP[sigAlgOID] || sigAlgOID,
+
+    publicKey,
+
+    sans,
+    keyUsage,
+
+    isCA,
+    basicConstraintsPresent,
+    selfIssued,
+    selfSigned: selfIssued,
+
+    fingerprintSHA256: toHexColon(new Uint8Array(fingerprint)),
+
+    pem
+  };
+}
+
+// ============================================================
+// RICOSTRUZIONE CATENA
+// Root -> Intermediate -> Leaf
+// ============================================================
+
+function ordinaCatenaCertificati(items) {
+  if (!items || items.length <= 1) return items || [];
+
+  const remaining = [...items];
+
+  const leaves = remaining.filter(cert => !cert.isCA);
+
+  if (leaves.length === 0) {
+    return items;
+  }
+
+  let current = leaves[0];
+
+  remaining.splice(remaining.indexOf(current), 1);
+
+  const leafToRoot = [current];
+
+  while (remaining.length > 0) {
+    const issuerDN = normalizeDN(current.issuer);
+
+    const issuerIndex = remaining.findIndex(cert =>
+      normalizeDN(cert.subject) === issuerDN &&
+      cert.isCA
+    );
+
+    if (issuerIndex === -1) break;
+
+    current = remaining.splice(issuerIndex, 1)[0];
+
+    leafToRoot.push(current);
+
+    if (current.selfIssued) break;
+  }
+
+  return [...leafToRoot.reverse(), ...remaining];
+}
+
+// ============================================================
+// CLASSIFICAZIONE
+// ============================================================
+
+function classificaCertificato(cert) {
+  if (cert.isCA && cert.selfIssued) {
+    return {
+      tipo: 'root',
+      icona: '👑',
+      ruolo: 'CA Radice (Root CA)'
+    };
+  }
+
+  if (cert.isCA) {
+    return {
+      tipo: 'intermediate',
+      icona: '🔗',
+      ruolo: 'CA Intermedia (Intermediate)'
+    };
+  }
+
+  return {
+    tipo: 'leaf',
+    icona: '🛡️',
+    ruolo: 'Certificato Server (End-Entity)'
+  };
+}
+
+// ============================================================
+// VISUALIZZAZIONE CATENA
+// ============================================================
+
+function renderCatena(listaCertificati) {
+  catenaCorrente = listaCertificati;
+
+  const container = document.getElementById('chain-container');
+
+  container.innerHTML = '';
+
+  listaCertificati.forEach((cert, index) => {
+    const card = document.createElement('div');
+
+    card.className = `cert-card ${cert.tipo}`;
+
+    card.innerHTML = `
+      <div class="cert-icon-box">${escapeHtml(cert.icona)}</div>
+
+      <div class="cert-info">
+        <span class="cert-badge">${escapeHtml(cert.ruolo)}</span>
+
+        <h3 class="cert-title">${escapeHtml(cert.cn)}</h3>
+
+        <div class="cert-meta">
+          <span>Scadenza: ${escapeHtml(cert.validTo)}</span>
+        </div>
+      </div>
+    `;
+
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.cert-card.selected')
+        .forEach(el => el.classList.remove('selected'));
+
+      card.classList.add('selected');
+
+      mostraDettagli(cert);
+    });
+
+    container.appendChild(card);
+
+    if (index < listaCertificati.length - 1) {
+      const nextCert = listaCertificati[index + 1];
+
+      const conn = document.createElement('div');
+
+      conn.className = 'connector-wrapper';
+
+      const sigShort =
+        (nextCert.signatureAlgorithm || 'X.509').split(' ')[0];
+
+      conn.innerHTML = `
+        <div class="connector-line top"></div>
+
+        <div class="connector-pill">
+          <span>🔏 rilascia e firma</span>
+          <span class="sig-badge">${escapeHtml(sigShort)}</span>
+        </div>
+
+        <div class="connector-line bottom"></div>
+      `;
+
+      container.appendChild(conn);
+    }
+  });
+}
+
+// ============================================================
+// DETTAGLI CERTIFICATO - PANNELLO DESTRO
+// ============================================================
+
+function mostraDettagli(cert) {
+
+  document.getElementById('det-icon').textContent =
+    cert.icona || '';
+
+  document.getElementById('det-ruolo').textContent =
+    cert.ruolo || '';
+
+  document.getElementById('det-subject').textContent =
+    cert.subject || '';
+
+  document.getElementById('det-issuer').textContent =
+    cert.issuer || '';
+
+  document.getElementById('det-valid-from').textContent =
+    cert.validFrom || '';
+
+  document.getElementById('det-valid-to').textContent =
+    cert.validTo || '';
+
+  document.getElementById('det-serial').textContent =
+    cert.serialNumber || '';
+
+  document.getElementById('det-algo').textContent =
+    cert.signatureAlgorithm || '';
+
+  document.getElementById('det-pubkey').textContent =
+    cert.publicKey || '';
+
+  document.getElementById('det-fingerprint').textContent =
+    cert.fingerprintSHA256 || '';
+
+  const sansList = document.getElementById('det-sans');
+
+  sansList.innerHTML = '';
+
+  const sans = cert.sans || [];
+
+  if (sans.length) {
+    sans.forEach(san => {
+      const li = document.createElement('li');
+      li.textContent = san;
+      sansList.appendChild(li);
+    });
+  } else {
+    const li = document.createElement('li');
+    li.textContent = 'Nessun SAN';
+    sansList.appendChild(li);
+  }
+
+  document.getElementById('details-placeholder')
+    .classList.add('hidden');
+
+  document.getElementById('cert-details-content')
+    .classList.remove('hidden');
+}
+
+// ============================================================
+// LETTURA CATENA PEM
+// ============================================================
+
+async function parsePEMChain(pemText, nomeSorgente) {
+  const summary = document.getElementById('tls-summary');
+
+  const blocks = pemText.match(
+    /-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g
+  );
+
+  if (!blocks || !blocks.length) {
+    alert('Nessun certificato PEM valido trovato.');
+    return;
+  }
+
+  try {
+    let items = await Promise.all(blocks.map(parseSinglePEM));
+
+    items = ordinaCatenaCertificati(items);
+
+    const formatted = items.map(cert => ({
+      ...cert,
+      ...classificaCertificato(cert)
+    }));
+
+    document.getElementById('source-label').textContent =
+      `Sorgente: ${nomeSorgente} (${formatted.length} certificati)`;
+
+    summary.className = 'tls-summary';
+
+    summary.innerHTML = `
+      <div class="tls-summary-title">
+        📂 Certificati caricati
+      </div>
+      <div><strong>Sorgente:</strong> ${escapeHtml(nomeSorgente)}</div>
+      <div><strong>Certificati letti:</strong> ${formatted.length}</div>
+      <div><strong>Origine:</strong> File PEM/CRT o testo incollato</div>
+    `;
+
+    document.getElementById('details-placeholder')
+      .classList.remove('hidden');
+
+    document.getElementById('cert-details-content')
+      .classList.add('hidden');
+
+    renderCatena(formatted);
+
+  } catch (err) {
+    console.error(err);
+    alert('Errore durante la lettura del certificato: ' + err.message);
+  }
+}
+
+// ============================================================
+// FILE PEM / CRT
+// ============================================================
+
+document.getElementById('file-input').addEventListener('change', event => {
+  const file = event.target.files[0];
+
+  if (!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = e => {
+    parsePEMChain(e.target.result, file.name);
+  };
+
+  reader.onerror = () => {
+    alert('Errore durante la lettura del file.');
+  };
+
+  reader.readAsText(file);
+
+  event.target.value = '';
+});
+
+// ============================================================
+// INCOLLA PEM
+// ============================================================
+
+function apriInputTesto() {
+  document.getElementById('paste-modal').classList.remove('hidden');
+}
+
+function chiudiInputTesto() {
+  document.getElementById('paste-modal').classList.add('hidden');
+}
+
+function leggiDaTextarea() {
+  const value = document.getElementById('pem-textarea').value.trim();
+
+  if (!value) {
+    alert('Incolla almeno un certificato PEM.');
+    return;
+  }
+
+  parsePEMChain(value, 'Testo incollato');
+
+  chiudiInputTesto();
+}
+
+// ============================================================
+// CERTIFICATI REMOTI
+// ============================================================
+
+function estraiCN(subject) {
+  if (!subject) return '';
+
+  const match = subject.match(/(?:^|[,\n])\s*CN\s*=\s*([^,\n]+)/i);
+
+  return match ? match[1].trim() : '';
+}
+
+function formattaCertificatiRemoti(result) {
+  const source = result.builtChain?.certificates?.length
+    ? result.builtChain.certificates
+    : (result.certificates || []);
+
+  const ordered = [...source].reverse();
+
+  return ordered.map((cert, index) => {
+    const isCA = cert.isCA ?? cert.ca ?? false;
+
+    const subject = cert.subject || '';
+    const issuer = cert.issuer || '';
+
+    const selfIssued =
+      normalizeDN(subject) === normalizeDN(issuer);
+
+    const normalized = {
+      ...cert,
+      isCA,
+      selfIssued,
+      selfSigned: cert.selfSigned ?? selfIssued
+    };
+
+    if (
+      cert.type === 'root' ||
+      cert.type === 'intermediate' ||
+      cert.type === 'leaf'
+    ) {
+      normalized.tipo = cert.type;
+    } else {
+      normalized.tipo = classificaCertificato(normalized).tipo;
+    }
+
+    const role = classificaCertificato(normalized);
+	
+	// DNS
+	const sansRaw = cert.sans ?? cert.subjectAltName ?? cert.san ?? [];
+
+	let sans = [];
+
+	if (Array.isArray(sansRaw)) {
+		sans = sansRaw.map(san => {
+			if (typeof san === 'string') {
+				return san.replace(/^(DNS|IP Address|IP|URI|email):\s*/i, '');
+			}
+
+			if (san && typeof san === 'object') {
+				return san.value || '';
+			}
+
+			return String(san);
+		});
+	} else if (typeof sansRaw === 'string' && sansRaw.trim()) {
+		sans = sansRaw
+			.split(/,\s*(?=(?:DNS|IP Address|URI|email):)/i)
+			.map(value => value.replace(/^(DNS|IP Address|IP|URI|email):\s*/i, '').trim());
+	}
+
+    return {
+      ...normalized,
+      ...role,
+
+      cn: estraiCN(subject) || cert.name || `Certificato ${index + 1}`,
+
+      validFrom: cert.validFrom || '',
+      validTo: cert.validTo || '',
+      serialNumber: cert.serialNumber || '',
+      signatureAlgorithm: cert.signatureAlgorithm || 'X.509',
+      publicKey: cert.publicKey || 'Non disponibile',
+
+      sans,
+      fingerprintSHA256: cert.fingerprintSHA256 || cert.fingerprint || ''
+    };
+  });
+}
+
+// ============================================================
+// RIEPILOGO TLS
+// ============================================================
+
+function mostraRiepilogoTLS(result) {
+  const box = document.getElementById('tls-summary');
+
+  box.className = 'tls-summary ' +
+    (result.authorized ? 'ok' : 'error');
+
+  const chain = result.builtChain || {};
+
+  const lines = [
+    `<div><strong>Connessione:</strong> ${escapeHtml(result.host || '')}:${escapeHtml(String(result.port || 443))}</div>`,
+    `<div><strong>Protocollo:</strong> ${escapeHtml(result.protocol || 'Non disponibile')}</div>`,
+    `<div><strong>Cipher:</strong> ${escapeHtml(result.cipher?.name || 'Non disponibile')}</div>`
+  ];
+
+  if (chain.aiaErrors?.length) {
+    lines.push(
+      `<div><strong>Errori AIA:</strong> ${chain.aiaErrors.length}</div>`
+    );
+  }
+
+  box.innerHTML = `
+    <div class="tls-summary-title">
+      🌐 Riepilogo connessione TLS
+    </div>
+    ${lines.join('')}
+  `;
+}
+
+// ============================================================
+// ANALISI HOST REMOTO
+// ============================================================
+
+async function analizzaHostRemoto() {
+  const hostInput = document.getElementById('remote-host');
+  const portInput = document.getElementById('remote-port');
+  const button = document.getElementById('inspect-remote-btn');
+  const summary = document.getElementById('tls-summary');
+
+  const host = hostInput.value.trim();
+  const port = Number(portInput.value || 443);
+
+  if (!host) {
+    alert('Inserisci un hostname.');
+    hostInput.focus();
+    return;
+  }
+
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    alert('Inserisci una porta valida.');
+    portInput.focus();
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = '⏳ Analisi...';
+
+  summary.className = 'tls-summary';
+
+  summary.innerHTML = `
+    <div class="tls-summary-title">
+      🌐 Riepilogo connessione TLS
+    </div>
+    <div>Connessione a ${escapeHtml(host)}:${port} in corso...</div>
+  `;
+
+  try {
+    const response = await fetch('/api/inspect', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ host, port })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.tlsConnected) {
+      throw new Error(result.error || `Errore HTTP ${response.status}`);
+    }
+
+    mostraRiepilogoTLS(result);
+
+    const formatted = formattaCertificatiRemoti(result);
+
+    if (!formatted.length) {
+      throw new Error('Nessun certificato restituito dal backend.');
+    }
+
+    document.getElementById('source-label').textContent =
+      `Sorgente: ${host}:${port} (${formatted.length} certificati)`;
+
+    document.getElementById('details-placeholder')
+      .classList.remove('hidden');
+
+    document.getElementById('cert-details-content')
+      .classList.add('hidden');
+
+    renderCatena(formatted);
+
+  } catch (error) {
+    summary.className = 'tls-summary error';
+
+    summary.innerHTML = `
+      <div class="tls-summary-title">
+        ⚠️ Errore durante l'ispezione TLS
+      </div>
+      <div>${escapeHtml(error.message)}</div>
+      <div>Verifica il backend Node.js e /api/inspect.</div>
+    `;
+
+  } finally {
+    button.disabled = false;
+    button.textContent = '🌐 Analizza sito';
+  }
+}
+
+// ============================================================
+// ESPORTAZIONE PNG
+// ============================================================
+
+function esportaPNG() {
+  if (!catenaCorrente.length) {
+    alert('Nessun certificato da esportare.');
+    return;
+  }
+
+  const width = 680;
+  const cardH = 86;
+  const gapH = 64;
+  const pad = 28;
+
+  const height =
+    pad * 2 +
+    catenaCorrente.length * cardH +
+    (catenaCorrente.length - 1) * gapH;
+
+  const canvas = document.createElement('canvas');
+  const scale = 2;
+
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+
+  const ctx = canvas.getContext('2d');
+
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, width, height);
+
+  const colors = {
+    root: '#6366f1',
+    intermediate: '#f59e0b',
+    leaf: '#10b981'
+  };
+
+  const bgColors = {
+    root: '#eef2ff',
+    intermediate: '#fffbeb',
+    leaf: '#ecfdf5'
+  };
+
+  catenaCorrente.forEach((cert, i) => {
+    const y = pad + i * (cardH + gapH);
+    const x = pad;
+    const w = width - pad * 2;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, cardH, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = colors[cert.tipo] || '#2563eb';
+    ctx.fillRect(x, y + 6, 5, cardH - 12);
+
+    ctx.fillStyle = bgColors[cert.tipo] || '#f1f5f9';
+
+    ctx.beginPath();
+    ctx.roundRect(x + 18, y + 19, 48, 48, 12);
+    ctx.fill();
+
+    ctx.font = '24px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(cert.icona || '', x + 42, y + 51);
+
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = 'bold 11px system-ui';
+    ctx.fillText(
+      (cert.ruolo || '').toUpperCase(),
+      x + 80,
+      y + 26
+    );
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 16px system-ui';
+    ctx.fillText(cert.cn || '', x + 80, y + 48);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '13px system-ui';
+    ctx.fillText(
+      `Scadenza: ${cert.validTo || ''}`,
+      x + 80,
+      y + 68
+    );
+
+    if (i < catenaCorrente.length - 1) {
+      const midX = width / 2;
+      const lineTop = y + cardH;
+      const lineBot = y + cardH + gapH;
+
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+
+      ctx.beginPath();
+      ctx.moveTo(midX, lineTop);
+      ctx.lineTo(midX, lineBot - 6);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(midX, lineTop, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.moveTo(midX - 6, lineBot - 7);
+      ctx.lineTo(midX + 6, lineBot - 7);
+      ctx.lineTo(midX, lineBot);
+      ctx.closePath();
+      ctx.fill();
+
+      const nextCert = catenaCorrente[i + 1];
+
+      const pillText =
+        `🔏 rilascia e firma · ${(nextCert.signatureAlgorithm || 'X.509').split(' ')[0]}`;
+
+      ctx.font = 'bold 12px system-ui';
+
+      const textW = ctx.measureText(pillText).width;
+      const pillW = textW + 24;
+      const pillH = 26;
+      const pillY = lineTop + (gapH - pillH) / 2;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#cbd5e1';
+
+      ctx.beginPath();
+      ctx.roundRect(midX - pillW / 2, pillY, pillW, pillH, 13);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#334155';
+      ctx.textAlign = 'center';
+      ctx.fillText(pillText, midX, pillY + 17);
+      ctx.textAlign = 'left';
+    }
+  });
+
+  const link = document.createElement('a');
+
+  link.download = 'catena-ssl.png';
+  link.href = canvas.toDataURL('image/png');
+
+  link.click();
+}
+
+// ============================================================
+// EVENTI
+// ============================================================
+
+document.getElementById('remote-host').addEventListener('keydown', event => {
+  if (event.key === 'Enter') analizzaHostRemoto();
+});
+
+document.getElementById('remote-port').addEventListener('keydown', event => {
+  if (event.key === 'Enter') analizzaHostRemoto();
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    chiudiInputTesto();
+  }
+});
+
+</script>
+
+</body>
+</html>
