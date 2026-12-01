@@ -1,5 +1,6 @@
 node_modules/
 .vscode/
+ignore/
 .env
 search*.json
 package-lock.json
